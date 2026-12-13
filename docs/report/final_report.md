@@ -3,7 +3,7 @@ title: "A distributed state-vector quantum circuit simulator on SciTech"
 subtitle: "Group 5 · Part 2 · Final technical report and EuroHPC scale-up plan"
 ---
 
-**Group 5:** Ana-Maria Pintilie, Edard Hala, Emma Jiayi Liu, Hurshneet Singh Chadha, Marija Velkoska · **Repository:** github.com/velkosska/Distributed-State-Vector-Quantum-Circuit-Simulator (branch `main`) · **Code version of every result:** commit `fabbd99` (CUDA: `ead5cef`), clean tree, recorded in each job's `meta.txt` · **Reproduce:** `REPRODUCE.md`.
+**Group 5:** Marija Velkoska, Ana-Maria Pintilie, Edard Hala, Emma Jiayi Liu, Hurshneet Singh Chadha · **Repository:** github.com/velkosska/Distributed-State-Vector-Quantum-Circuit-Simulator (branch `main`) · **Code version of every result:** commit `fabbd99` (CUDA: `ead5cef`), clean tree, recorded in each job's `meta.txt` · **Reproduce:** `REPRODUCE.md`.
 
 ## 1. Problem and motivation
 
