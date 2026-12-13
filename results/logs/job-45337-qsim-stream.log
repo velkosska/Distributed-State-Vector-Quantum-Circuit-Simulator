@@ -1,0 +1,8 @@
+[harness 18:03:28] experiment=stream job=45337 out=results/stream/45337
+threads=1 triad=27.145 GB/s
+threads=2 triad=45.538 GB/s
+threads=4 triad=64.745 GB/s
+threads=8 triad=67.470 GB/s
+threads=16 triad=67.861 GB/s
+threads=32 triad=68.097 GB/s
+[harness 18:03:48] done: results/stream/45337 (0 runs, 0 failed)

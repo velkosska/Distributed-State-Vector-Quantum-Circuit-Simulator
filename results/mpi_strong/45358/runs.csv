@@ -1,0 +1,13 @@
+run_id,experiment,job_id,backend,kind,qubits,nodes,ranks,threads,gpus,repeat,seed,depth,iterations,global_fraction,global_qubits,gates_in,gates_run,fusion,total_s,mean_gate_s,norm_err,status,tag,circuit,timing_csv
+r0001,mpi_strong,45358,mpi,qft,30,1,16,2,0,1,1,,,,,510,510,none,57.0188933,0.111801752,1.34126044e-12,ok,strong,data/mpi_strong/qft_30_seed_1.txt,raw/r0001_qft_30q_p16_t2_rep1.gates.csv
+r0002,mpi_strong,45358,mpi,qft,30,1,16,2,0,2,1,,,,,510,510,none,90.6582374,0.17776125,1.34126044e-12,ok,strong,data/mpi_strong/qft_30_seed_1.txt,raw/r0002_qft_30q_p16_t2_rep2.gates.csv
+r0003,mpi_strong,45358,mpi,qft,30,1,16,2,0,3,1,,,,,510,510,none,56.323672,0.110438573,1.34126044e-12,ok,strong,data/mpi_strong/qft_30_seed_1.txt,raw/r0003_qft_30q_p16_t2_rep3.gates.csv
+r0004,mpi_strong,45358,mpi,qft,30,2,32,2,0,1,1,,,,,510,510,none,56.3467492,0.110483822,6.10622664e-14,ok,strong,data/mpi_strong/qft_30_seed_1.txt,raw/r0004_qft_30q_p32_t2_rep1.gates.csv
+r0005,mpi_strong,45358,mpi,qft,30,2,32,2,0,2,1,,,,,510,510,none,56.511846,0.110807541,6.10622664e-14,ok,strong,data/mpi_strong/qft_30_seed_1.txt,raw/r0005_qft_30q_p32_t2_rep2.gates.csv
+r0006,mpi_strong,45358,mpi,qft,30,2,32,2,0,3,1,,,,,510,510,none,56.6937138,0.111164145,6.10622664e-14,ok,strong,data/mpi_strong/qft_30_seed_1.txt,raw/r0006_qft_30q_p32_t2_rep3.gates.csv
+r0007,mpi_strong,45358,mpi,random,30,1,16,2,0,1,1,10,,,,376,376,none,83.3551934,0.221689344,2.57571742e-13,ok,strong,data/mpi_strong/random_30_seed_1_depth_10.txt,raw/r0007_random_30q_p16_t2_rep1.gates.csv
+r0008,mpi_strong,45358,mpi,random,30,1,16,2,0,2,1,10,,,,376,376,none,139.094479,0.369932124,2.57571742e-13,ok,strong,data/mpi_strong/random_30_seed_1_depth_10.txt,raw/r0008_random_30q_p16_t2_rep2.gates.csv
+r0009,mpi_strong,45358,mpi,random,30,1,16,2,0,3,1,10,,,,376,376,none,81.354918,0.216369463,2.57571742e-13,ok,strong,data/mpi_strong/random_30_seed_1_depth_10.txt,raw/r0009_random_30q_p16_t2_rep3.gates.csv
+r0010,mpi_strong,45358,mpi,random,30,2,32,2,0,1,1,10,,,,376,376,none,66.4962372,0.176851695,5.72875081e-14,ok,strong,data/mpi_strong/random_30_seed_1_depth_10.txt,raw/r0010_random_30q_p32_t2_rep1.gates.csv
+r0011,mpi_strong,45358,mpi,random,30,2,32,2,0,2,1,10,,,,376,376,none,65.0176249,0.172919215,5.72875081e-14,ok,strong,data/mpi_strong/random_30_seed_1_depth_10.txt,raw/r0011_random_30q_p32_t2_rep2.gates.csv
+r0012,mpi_strong,45358,mpi,random,30,2,32,2,0,3,1,10,,,,376,376,none,65.092179,0.173117497,5.72875081e-14,ok,strong,data/mpi_strong/random_30_seed_1_depth_10.txt,raw/r0012_random_30q_p32_t2_rep3.gates.csv

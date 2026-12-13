@@ -30,12 +30,13 @@ Every kernel is a loop over a pair index *k* with no dependencies between iterat
 |---|---|---|---|
 | Slurm (sbatch, srun, sacct, squeue) | Yes | Yes | every compute run; one harness writes `meta.txt` + `runs.csv` per job |
 | OpenMP | Yes | Yes | 6.1× on 32 threads at 28 q; flattens with memory bandwidth |
-| MPI (OpenMPI 4.1.5) | Yes | Yes | 4.8× on 16 ranks inside one node; slower once ranks span two nodes |
+| MPI (OpenMPI 4.1.5) | Yes | Yes | 4.9–5.6× on 32 ranks over 2 nodes; 60–79 % of time in exchanges across nodes |
 | MPI + OpenMP hybrid | Yes | Yes | 2 threads per rank in all MPI runs |
 | CUDA 12.8 (extra technology) | Yes | Separate backend | 5.6–6.7× over 32 CPU cores from 26 q; capped at 32 q by 96 GB |
 | Gate fusion (optimisation) | Yes | Yes (`--fusion 1q`) | 2.1–2.4× on random circuits, none on QFT |
-| Qubit remapping (optimisation) | Yes | Yes (default on) | 1.7–9× less data per rank on test circuits; 1.32× faster in a cluster A/B run |
+| Qubit remapping (optimisation) | Yes | Yes (default on) | 20–34 % less data per rank; 1.04× (QFT) and 1.14× (random) faster in a cluster A/B run |
 | LIKWID / perf / Nsight Compute | Tried | No | not installed or no counter access (`perf_event_paranoid=4`, `ERR_NVGPUCTRPERM`) |
+| Valgrind cachegrind 3.21 | Yes | No (profiling) | no cache reuse: every L1 data miss also misses the 32 MiB LLC, 99 % in `apply_gate` |
 | Score-P 8.4 | Tried | No | instrumented build failed to link (OpenMP adapter); Appendix A |
 | Qiskit (validation library) | Yes | Yes | reference state vectors, 2–20 qubits |
 
@@ -66,13 +67,13 @@ Every kernel is a loop over a pair index *k* with no dependencies between iterat
 
 ![Figure 2. OpenMP strong scaling, 28 qubits, speedup and efficiency.](../../results/figures/strong_openmp_strong.png){width=78%}
 
-**MPI strong scaling (jobs 36515, 36586, 36593).** 30 qubits (16 GiB), 2 threads per rank; 1–16 ranks fit in one node, 32 ranks span two. QFT reaches **4.8×** on 16 ranks (275 s → 57 s, best of 3) and drops to 3.8× at 32. Random circuits reach only 2.0× (8 ranks) and become **4× slower than one rank** at 32 ranks (1,397 s) (Figure 3). Repeats on the shared nodes varied up to 4×, so we show the best of three with the full range shaded; medians tell the same story with more noise (`results/summary/scaling_strong.csv`).
+**MPI strong scaling (jobs 36515, 36586, 45358).** 30 qubits (16 GiB), 2 threads per rank; 1–16 ranks fit in one node, 32 ranks span two. In November the multi-node runs collapsed (random 4× *slower* at 32 ranks); the cluster administrator later confirmed that Open MPI's UCX transport was faulty across nodes and issued a workaround (`OMPI_MCA_pml=ob1`, `OMPI_MCA_btl=self,vader,tcp`). We reran 16 and 32 ranks with it in December (job 45358; the 32-rank repeats agree within 1 %, one 16-rank repeat is a 1.6× outlier): QFT reaches **4.9×** on 16 ranks (275 s → 56 s) and stays there on 32; random reaches 4.5× on 16 and **5.6× on 32 ranks across two nodes** (365 s → 65 s) (Figure 3). The 2–8 rank points are from November and noisier (repeat ranges up to 4×), so we show the best of three with the range shaded.
 
-![Figure 3. MPI strong scaling, 30 qubits, best of 3 (shaded: repeat range).](figures/c_mpi_strong.png){width=60%}
+![Figure 3. MPI strong scaling, 30 qubits, best of 3 (shaded: repeat range); 16 and 32 ranks from the December rerun.](figures/c_mpi_strong.png){width=60%}
 
 **MPI weak scaling (jobs 36584, 36745, run by our teammates).** 4 GiB per rank, 28 qubits on 1 rank to 32 on 16, all on one node: QFT efficiency 92 % (2 ranks), 70 % (4), 37 % (8), **16 %** (16); random 68 % at 2 ranks and about 25 % at 8–16. The ranks share one node's memory bandwidth, and more ranks mean more global qubits and more exchanges.
 
-**Sensitivity (job 36597, teammate run).** 30-qubit random circuits with 0–100 % of gate slots on the 4 global qubits, 16 ranks on two nodes, remapping off. Time grows **linearly with the number of exchanging gates**: 36 s with none, 231 s when all 150 dense gates exchange (Figure 4). The least-squares fit over all circuits gives 0.14 s per local gate and **1.41 s per exchanging gate**, a ratio of 10. Each exchange moves 1 GiB per rank.
+**Sensitivity (job 36597, teammate run, November, UCX transport).** 30-qubit random circuits with 0–100 % of gate slots on the 4 global qubits, 16 ranks on two nodes, remapping off. Time grows **linearly with the number of exchanging gates**: 36 s with none, 231 s when all 150 dense gates exchange (Figure 4). The least-squares fit over all circuits gives 0.14 s per local gate and **1.41 s per exchanging gate**, a ratio of 10. Each exchange moves 1 GiB per rank. Because this run used the faulty transport, the absolute cost per exchange is likely an upper bound; the linear trend is the result we rely on.
 
 ![Figure 4. Communication sensitivity: time vs number of exchanging gates (median, bars: range).](figures/c_sensitivity.png){width=58%}
 
@@ -80,18 +81,20 @@ Every kernel is a loop over a pair index *k* with no dependencies between iterat
 
 ## 6. Bottleneck analysis
 
-**On a node: memory bandwidth.** Evidence: (1) every kernel has 0.19–0.44 flop/B, far left of the ridge point of any modern CPU; (2) serial time per gate scales exactly with bytes moved, and the achieved 40 GB/s equals one-core STREAM; (3) per-gate instrumentation (`results/summary/gate_bandwidth.csv`) shows all gate types at 105–116 GB/s on 32 threads, independent of their flop count, i.e. limited by bytes, not flops; (4) OpenMP strong and weak scaling flatten exactly where bandwidth saturates, and the GPU's advantage equals its bandwidth advantage. Our STREAM job used close binding and reached only 82 GB/s on 32 threads, below what the spread-bound gate kernels achieve, so we use it as the single-core roof only.
+**On a node: memory bandwidth.** Evidence: (1) every kernel has 0.19–0.44 flop/B, far left of the ridge point of any modern CPU; (2) serial time per gate scales exactly with bytes moved, and the achieved 40 GB/s equals one-core STREAM; (3) per-gate instrumentation (`results/summary/gate_bandwidth.csv`) shows all gate types at 105–116 GB/s on 32 threads, independent of their flop count, i.e. limited by bytes, not flops; (4) a cache profile with Valgrind cachegrind (job 45342, 24 qubits = 256 MiB, simulated 32 MiB last-level cache) shows **no cache reuse at all**: of 573.8 M L1 data misses in the QFT run, 573.6 M also miss the last-level cache (random circuit: 978.3 M of 978.3 M), and 99 % of both instructions and misses are in `apply_gate` — every gate streams the state from DRAM; (5) OpenMP strong and weak scaling flatten exactly where bandwidth saturates, and the GPU's advantage equals its bandwidth advantage. STREAM on these shared nodes gave 68–82 GB/s on 32 threads (close and spread binding, jobs 36503 and 45337), below what the gate kernels achieve, so we use it as the single-core roof only.
 
-**Across nodes: the network.** We profiled the MPI runs with the backend's per-gate `MPI_Wtime` timers, which record time and bytes sent per gate (`analysis/comm_breakdown.py` → `results/summary/mpi_comm_breakdown.csv`):
+**Across nodes: the network.** We profiled the MPI runs with the backend's per-gate `MPI_Wtime` timers, which record time and bytes sent per gate (`analysis/comm_breakdown.py`), on the December runs with the working transport (jobs 45344, 45358; median repeat). The key comparison is the same 16 ranks on one node and on two:
 
-| 30 q, best repeat | Ranks / nodes | Gate time | Exchanging gates | Share of time in exchanges | Effective GB/s per rank |
-|---|---|---:|---:|---:|---:|
-| Random | 16 / 1 | 174 s | 24 | 27 % | 0.27 |
-| Random | 32 / 2 | 830 s | 29 | **95 %** | **0.01** |
-| QFT | 16 / 1 | 51 s | 8 | 57 % | 0.15 |
-| QFT | 32 / 2 | 57 s | 10 | 62 % | 0.07 |
+| 30 q, median repeat | Ranks / nodes | Gate time | Exchanging gates | Share of time in exchanges |
+|---|---|---:|---:|---:|
+| QFT | 16 / 1 | 52 s | 8 | 38 % |
+| QFT | 16 / 2 | 75 s | 8 | **75 %** |
+| QFT | 32 / 2 | 45 s | 10 | 65 % |
+| Random | 16 / 1 | 73 s | 24 | 37 % |
+| Random | 16 / 2 | 101 s | 24 | **79 %** |
+| Random | 32 / 2 | 53 s | 29 | 59 % |
 
-Once ranks span two nodes, 29 exchanging gates take 95 % of the time and each rank sees about 10 MB/s, while the nodes have 20 Gb/s Ethernet shared by 16 ranks each. The sensitivity fit confirms it independently: one exchanging gate costs ten local gates. The SciTech interconnect (TCP over Ethernet, shared) is the bottleneck for anything that leaves a node, and the circuit's share of dense gates on global qubits decides how much it matters.
+With identical work and identical exchanges, moving half of the 16 ranks to a second node makes both circuits about **1.4× slower** and doubles the share of time spent exchanging (38 % → 75 %, 37 % → 79 %): an exchange that was a shared-memory copy now crosses 20 Gb/s Ethernet. Going to 32 ranks still pays off because the compute halves again, but 59–65 % of the time is then communication. The sensitivity fit points the same way (one exchanging gate costs ten local gates). On a node the limit is memory bandwidth; across nodes it is the network, and the circuit's share of dense gates on global qubits decides how much that matters.
 
 ## 7. Optimisation
 
@@ -105,39 +108,38 @@ Once ranks span two nodes, 29 exchanging gates take 95 % of the time and each ra
 
 The speedup follows the removed passes over memory and holds at 1 and 32 threads, which confirms the bandwidth diagnosis. QFT gains nothing: it is almost all two-qubit controlled phases; two-qubit fusion would be the next step.
 
-**Qubit remapping (MPI).** Remapping is on in all our MPI runs. Counted statically on 18-qubit test circuits with 4 ranks, it cuts the data sent per rank by 1.7–9× (e.g. random, 50 % global gates: 48 exchanges / 35 MiB → 5 swaps / 4 MiB). On the cluster, a controlled A/B run (remapping off and on back to back on the same two nodes, 28-qubit QFT, 16 ranks) took **257 s off and 195 s on (1.32× faster)**, sending 2.5 vs 2.0 GiB per rank (job 36832, Appendix A).
+**Qubit remapping (MPI).** Remapping is on in all our MPI runs. Counted statically on 18-qubit test circuits with 4 ranks, it cuts the data sent per rank by 1.7–9× (e.g. random, 50 % global gates: 48 exchanges / 35 MiB → 5 swaps / 4 MiB). On the cluster, a controlled A/B test (job 45341: off and on alternated three times on the same two nodes, 28 qubits, 16 ranks) shows remapping faster in every pair: QFT 15.1 s → 14.5 s (**1.04×**, 2.5 → 2.0 GiB per rank) and random 30.7 s → 26.9 s (**1.14×**, 8.4 → 5.5 GiB per rank), with repeats within 4 % (Appendix A). The gain is largest where exchanges are most frequent.
 
 ## 8. Technology exploration
 
-CUDA was our additional technology. The port was a 1:1 mapping of the pair-index loop to one GPU thread per pair (≈ 220 lines); most effort went into the platform (CUDA as an Apptainer container without CMake, architecture detection for sm_120). It is the fastest backend by the bandwidth ratio, but a hard 32-qubit ceiling makes MPI the only route to larger states. We also tried hardware-counter profiling: LIKWID and perf are not available and PAPI/perf counters are blocked (`perf_event_paranoid = 4`), Nsight Compute needs counter permissions we do not have. We also tried Score-P 8.4 for an MPI profile; its instrumented build failed to link against the OpenMP runtime (Appendix A). These negative results are why our bottleneck analysis rests on our own per-gate timers and STREAM.
+CUDA was our additional technology. The port was a 1:1 mapping of the pair-index loop to one GPU thread per pair (≈ 220 lines); most effort went into the platform (CUDA as an Apptainer container without CMake, architecture detection for sm_120). It is the fastest backend by the bandwidth ratio, but a hard 32-qubit ceiling makes MPI the only route to larger states. We also tried hardware-counter profiling: LIKWID and perf are not available and PAPI/perf counters are blocked (`perf_event_paranoid = 4`), Nsight Compute needs counter permissions we do not have. We also tried Score-P 8.4 for an MPI profile; its instrumented build failed to link against the OpenMP runtime (Appendix A). What did work is Valgrind's cachegrind on a non-native build (`slurm/cachegrind.sbatch`), which gave the cache profile in §6; together with our per-gate timers and STREAM it carries the bottleneck analysis.
 
 | | OpenMP (32 cores) | MPI (2 nodes) | CUDA (1 GPU) |
 |---|---|---|---|
 | Effort | lowest: one pragma per loop, pinning, first touch | highest: distribution, exchanges, remapping (≈ 470 lines) | low for kernels, moderate for tooling |
-| Best measured | 6.1×, 105–116 GB/s per gate | 4.8× inside a node; network-bound across | 1,400–1,460 GB/s, 6.7× over 32 cores |
-| Limit | one node's memory bandwidth | 20 Gb/s Ethernet, 10 MB/s per rank in practice | 96 GB: 32 qubits |
+| Best measured | 6.1×, 105–116 GB/s per gate | 5.6× on 32 ranks over 2 nodes | 1,400–1,460 GB/s, 6.7× over 32 cores |
+| Limit | one node's memory bandwidth | 20 Gb/s Ethernet: 59–79 % of time in exchanges across nodes | 96 GB: 32 qubits |
 
 ## 9. Conclusions
 
-Bandwidth decides everything. On a node the simulator runs at the memory speed it is given (40 GB/s per core), so OpenMP buys 6.1× on 32 cores and the GPU buys another 6.7× because its memory is faster. MPI works well while ranks stay inside a node (4.8× on 16 ranks), but on SciTech's Ethernet an exchange costs as much as ten local gates and a run that spans two nodes can spend 95 % of its time communicating; the share of dense gates on global qubits, not the size, decides the cost. Gate fusion halves random circuits at no cost in accuracy; we measured it on the CPU, and because it only rewrites the gate list, every backend gets it. What did not work: hardware-counter profiling (no access), and multi-node strong scaling on this network. Next steps: overlap exchanges with computation (non-blocking `MPI_Isend/Irecv` per chunk), swap several global qubits per all-to-all, two-qubit fusion, and a run on a system with a real HPC interconnect, which is the scale-up plan below.
+Bandwidth decides everything. On a node the simulator runs at the memory speed it is given (40 GB/s per core), so OpenMP buys 6.1× on 32 cores and the GPU buys another 6.7× because its memory is faster. MPI scales to 4.9× (QFT) and 5.6× (random) on 32 ranks over two nodes, but the network shows: the same 16 ranks run 1.4× slower on two nodes than on one, and across nodes 59–79 % of the time goes to exchanges; the share of dense gates on global qubits, not the size, decides the cost. Qubit remapping reduces those exchanges and was faster in every A/B pair (up to 1.14×). Gate fusion halves random circuits at no cost in accuracy; we measured it on the CPU, and because it only rewrites the gate list, every backend gets it. What did not work: hardware-counter profiling (no access) and our first multi-node runs, which a faulty MPI transport on the cluster distorted until the administrator's fix. Next steps: overlap exchanges with computation (non-blocking `MPI_Isend/Irecv` per chunk), swap several global qubits per all-to-all, two-qubit fusion, and a run on a system with a real HPC interconnect, which is the scale-up plan below.
 
 ## 10. Reproducibility and known limitations
 
-All commands are in `REPRODUCE.md`; module versions, compiler flags, seeds, Slurm requests and exact command lines are in each `results/<experiment>/<jobid>/meta.txt`, and selected job logs in `results/logs/`. Limitations: shared nodes (repeat ranges up to 4× for MPI; 25 configurations exceed a 10 % range and are flagged in `runs_summary.csv`); one eighth of a node per user; the MPI QFT job was preempted before 32 ranks and that point is a separate rerun on the same commit; the CUDA run predates later CPU kernel changes (GPU code unchanged, CPU side may be slightly slow); scaling sweeps omit Grover and stop at 32 qubits to fit the shared queue; on the night before the deadline the network was congested and failing, so the remapping A/B test has one complete pair.
+All commands are in `REPRODUCE.md`; module versions, compiler flags, seeds, Slurm requests and exact command lines are in each `results/<experiment>/<jobid>/meta.txt`, and selected job logs in `results/logs/`. Limitations: shared nodes (repeat ranges up to 4× for MPI; 25 configurations exceed a 10 % range and are flagged in `runs_summary.csv`); one eighth of a node per user; the MPI QFT job was preempted before 32 ranks and that point is a separate rerun on the same commit; the CUDA run predates later CPU kernel changes (GPU code unchanged, CPU side may be slightly slow); scaling sweeps omit Grover and stop at 32 qubits to fit the shared queue; the November MPI runs (2–8 ranks strong, weak scaling, sensitivity) used the UCX transport that the administrator later found faulty across nodes, and our November 16-rank random run was 2× slower than the December rerun, so their communication times are likely pessimistic — the multi-node points we draw conclusions from were rerun in December with the fix.
 
 ## Appendix A. Qubit remapping on the cluster and profiling attempts
 
-**Remapping A/B (job 36832, `slurm/remap_ab.sbatch`, commit `fabbd99`).** To keep network conditions equal, one job ran remapping off and on back to back on the same allocation (2 nodes × 8 ranks × 4 threads, 28-qubit QFT). The first pair completed; the second failed when an MPI connection between the nodes timed out (`connect() ... failed`, log in `results/logs/job-36832-qsim-remap-ab.log`), so this is one pair, not three.
+**Remapping A/B (job 45341, `slurm/remap_ab.sbatch`, commit `fabbd99`).** To keep conditions equal, one job alternated remapping off and on three times on the same allocation (2 nodes × 8 ranks × 4 threads, 28 qubits, Open MPI ob1/TCP as advised by the administrator):
 
-| 28-qubit QFT, 16 ranks on 2 nodes | Time | Data sent per rank |
-|---|---:|---:|
-| Remapping off | 256.8 s | 2.5 GiB |
-| Remapping on | 195.1 s | 2.0 GiB |
-| Effect | **1.32× faster** | 20 % less |
+| 28 qubits, 16 ranks on 2 nodes | Off (3 runs) | On (3 runs) | Speedup (median) | Data sent per rank |
+|---|---|---|---:|---|
+| QFT | 15.09, 14.59, 15.11 s | 14.52, 14.47, 14.53 s | **1.04×** | 2.5 → 2.0 GiB |
+| Random, depth 10 | 30.88, 30.66, 30.39 s | 26.96, 26.89, 26.77 s | **1.14×** | 8.4 → 5.5 GiB |
 
-A separate remapping-on sensitivity run (job 36764, same configuration as job 36597) took 775–786 s for the 30-qubit QFT against 52–81 s with remapping off in the teammate's run earlier that day. The two runs were hours apart on a shared, congested network, so we do not use that difference as evidence; it is committed for completeness (`results/sensitivity/36764`, timed out after 5 runs).
+A first attempt in November (job 36832) finished one QFT pair (257 s → 195 s) before an inter-node connection failed, and a remapping-on sensitivity run (job 36764) was 10× slower than the teammate's remapping-off run; both used the faulty UCX transport on a congested network, so we do not use them as evidence (logs committed).
 
-**Profiling tools tried.** `perf` is not installed and `perf_event_paranoid = 4` blocks PAPI and other counter-based tools; LIKWID is not available; Nsight Compute reports `ERR_NVGPUCTRPERM`. Score-P 8.4 (`Score-P/8.4-gompi-2023b`) instrumented our MPI build, but linking failed in its OpenMP adapter (`undefined reference to POMP2_Init_regions`; `--thread=omp:ompt` is not supported by that installation). The job script and the link error are in `results/profile_attempts/`. Our bottleneck evidence therefore comes from the backend's per-gate `MPI_Wtime` timers (`results/summary/mpi_comm_breakdown.csv`), the per-gate bandwidth model and STREAM.
+**Profiling tools tried.** `perf` is not installed and `perf_event_paranoid = 4` blocks PAPI and other counter-based tools; LIKWID is not available; Nsight Compute reports `ERR_NVGPUCTRPERM`. Score-P 8.4 (`Score-P/8.4-gompi-2023b`) instrumented our MPI build, but linking failed in its OpenMP adapter (`undefined reference to POMP2_Init_regions`; `--thread=omp:ompt` is not supported by that installation); job script and error are in `results/profile_attempts/`. Valgrind cachegrind worked on a build without `-march=native` (Valgrind cannot run AVX-512): `slurm/cachegrind.sbatch`, output in `results/cachegrind/45342/`.
 
 
 \newpage

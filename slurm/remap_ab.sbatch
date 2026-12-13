@@ -10,6 +10,8 @@
 # remap off and on interleaved, 3 pairs per circuit, 28 qubits on 16 ranks over 2 nodes (commit fabbd99).
 set -eo pipefail; source /etc/profile; set -u
 cd ~/qsim && source env/modules.sh mpi
+# Dec 2026: UCX segfaulted at start-up on 16 ranks; use the ob1/TCP path for both arms of the A/B
+export OMPI_MCA_pml=ob1 OMPI_MCA_btl=self,vader,tcp
 OUT=~/qsim_profile/remap_ab_$SLURM_JOB_ID; mkdir -p $OUT
 git rev-parse HEAD > $OUT/git_commit.txt; scontrol show job $SLURM_JOB_ID > $OUT/scontrol.txt; module list > $OUT/modules.txt 2>&1
 export OMP_NUM_THREADS=4 OMP_PROC_BIND=close OMP_PLACES=cores
