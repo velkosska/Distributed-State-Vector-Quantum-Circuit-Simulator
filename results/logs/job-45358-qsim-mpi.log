@@ -1,0 +1,14 @@
+[harness 19:11:58] experiment=mpi_strong job=45358 out=results/mpi_strong/45358
+[harness 19:12:57] r0001 qft n=30 P=16 T=2 rep=1 total_s=57.0188933 wall=59.03s ok
+[harness 19:14:30] r0002 qft n=30 P=16 T=2 rep=2 total_s=90.6582374 wall=92.89s ok
+[harness 19:15:28] r0003 qft n=30 P=16 T=2 rep=3 total_s=56.323672 wall=58.34s ok
+[harness 19:16:27] r0004 qft n=30 P=32 T=2 rep=1 total_s=56.3467492 wall=58.22s ok
+[harness 19:17:25] r0005 qft n=30 P=32 T=2 rep=2 total_s=56.511846 wall=58.42s ok
+[harness 19:18:24] r0006 qft n=30 P=32 T=2 rep=3 total_s=56.6937138 wall=58.50s ok
+[harness 19:19:49] r0007 random n=30 P=16 T=2 rep=1 total_s=83.3551934 wall=85.39s ok
+[harness 19:22:10] r0008 random n=30 P=16 T=2 rep=2 total_s=139.094479 wall=141.27s ok
+[harness 19:23:34] r0009 random n=30 P=16 T=2 rep=3 total_s=81.354918 wall=83.36s ok
+[harness 19:24:42] r0010 random n=30 P=32 T=2 rep=1 total_s=66.4962372 wall=68.25s ok
+[harness 19:25:49] r0011 random n=30 P=32 T=2 rep=2 total_s=65.0176249 wall=66.83s ok
+[harness 19:26:56] r0012 random n=30 P=32 T=2 rep=3 total_s=65.092179 wall=67.02s ok
+[harness 19:26:56] done: results/mpi_strong/45358 (12 runs, 0 failed)

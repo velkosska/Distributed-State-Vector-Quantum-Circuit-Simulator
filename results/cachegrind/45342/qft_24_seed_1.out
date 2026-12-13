@@ -1,0 +1,7 @@
+qubits 24, state 256.000 MiB
+gate      count       total_s        mean_s     GB/s
+cp          276     66.174961     2.398e-01      0.56
+h            24     24.419483     1.017e+00      0.53
+ry           24     24.509086     1.021e+00      0.53
+swap         12      2.893950     2.412e-01      1.11
+SUMMARY qubits=24 gates_in=336 gates_run=336 fusion=none total_s=118.000362 mean_gate_s=0.351191555 norm_err=2.08721929e-13
