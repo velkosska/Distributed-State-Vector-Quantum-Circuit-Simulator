@@ -3,7 +3,7 @@ title: "A distributed state-vector quantum circuit simulator on SciTech"
 subtitle: "Group 5 · Part 2 · Final technical report and EuroHPC scale-up plan"
 ---
 
-**Group 5:** Marija Velkoska, Ana-Maria Pintilie, Edard Hala, Emma Jiayi Liu, Hurshneet Singh Chadha · **Repository:** github.com/velkosska/Distributed-State-Vector-Quantum-Circuit-Simulator (branch `main`) · **Code version of every result:** commit `fabbd99` (CUDA: `ead5cef`), clean tree, recorded in each job's `meta.txt` · **Reproduce:** `REPRODUCE.md`.
+**Group 5:** Marija Velkoska, Ana-Maria Pintilie, Edard Hala, Emma Jiayi Liu, Hurshneet Singh Chadha · **Repository:** github.com/velkosska/Distributed-State-Vector-Quantum-Circuit-Simulator (branch `main`) · **Code version of every result:** commit `fabbd99` (CUDA validation: `5a53b81`), clean tree, recorded in each job's `meta.txt` · **Reproduce:** `REPRODUCE.md`.
 
 ## 1. Problem and motivation
 
@@ -32,7 +32,7 @@ Every kernel is a loop over a pair index *k* with no dependencies between iterat
 | OpenMP | Yes | Yes | 6.1× on 32 threads at 28 q; flattens with memory bandwidth |
 | MPI (OpenMPI 4.1.5) | Yes | Yes | 5.1–5.5× on 16 ranks in one node; across 2 nodes 59–87 % of time in exchanges |
 | MPI + OpenMP hybrid | Yes | Yes | 32×2, 16×4 and 8×8 at 64 CPUs within 10–17 %; network-bound in all |
-| CUDA 12.8 (extra technology) | Yes | Separate backend | 5.6–6.7× over 32 CPU cores from 26 q; capped at 32 q by 96 GB |
+| CUDA 12.8 (extra technology) | Yes | Separate backend | 5.8–7.5× over 32 CPU cores from 26 q; capped at 32 q by 96 GB |
 | Gate fusion (optimisation) | Yes | Yes (`--fusion 1q`) | 2.1–2.4× on random circuits, none on QFT |
 | Qubit remapping (optimisation) | Yes | Yes (default on) | 20–34 % less data per rank; 1.04× (QFT) and 1.14× (random) faster in a cluster A/B run |
 | LIKWID / perf / Nsight Compute | Tried | No | not installed or no counter access (`perf_event_paranoid=4`, `ERR_NVGPUCTRPERM`) |
@@ -71,13 +71,13 @@ Every kernel is a loop over a pair index *k* with no dependencies between iterat
 
 ![Figure 3. MPI strong scaling, 30 qubits, best of 3 (shaded: repeat range); job 45384.](figures/c_mpi_strong.png){width=60%}
 
-**MPI weak scaling (jobs 36584, 36745, run by our teammates).** 4 GiB per rank, 28 qubits on 1 rank to 32 on 16, all on one node: QFT efficiency 92 % (2 ranks), 70 % (4), 37 % (8), **16 %** (16); random 68 % at 2 ranks and about 25 % at 8–16. The ranks share one node's memory bandwidth, and more ranks mean more global qubits and more exchanges.
+**MPI weak scaling (job 45590, December; first run by Edard in jobs 36584/36745).** 4 GiB per rank, 28 qubits on 1 rank to 32 on 16, all on one node: QFT efficiency 99 % (2 ranks), 78 % (4), 64 % (8), **47 %** (16); random 94 %, 73 %, 53 %, **28 %**. The ranks share one node's memory bandwidth, and more ranks mean more global qubits and more exchanges. The November run on the faulty transport gave much lower numbers (QFT 16 % at 16 ranks), another sign of how badly it was affected.
 
 **Sensitivity (job 45385, December; first run by Hurshneet in job 36597).** 30-qubit random circuits with 0–100 % of gate slots on the 4 global qubits, 16 ranks on two nodes, remapping off. Time grows **linearly with the number of exchanging gates**: 55.5 s with none, 85 s, 127 s and 216 s when 35, 73 and all 150 dense gates exchange, with repeats within 2 % (Figure 4). The fit gives 0.17 s per local gate and **1.08 s per exchanging gate**, a ratio of about 6; each exchange moves 1 GiB per rank. The November run on the faulty transport gave the same linear shape with a steeper slope (1.41 s).
 
 ![Figure 4. Communication sensitivity: time vs number of exchanging gates (median, bars: range).](figures/c_sensitivity.png){width=58%}
 
-**CUDA (job 33869).** On one RTX PRO 6000 the GPU sustains 1,400–1,460 GB/s from 26 qubits and is **5.6–6.7× faster** than our 32-core OpenMP build, matching the bandwidth ratio (210–260 GB/s on the CPU side). It reaches 32 qubits (64 GiB); copies to and from the device take 9–34 % of GPU time for these short circuits.
+**CUDA (job 45587, December, same commit as the CPU runs).** On one RTX PRO 6000 the GPU sustains 1,400–1,460 GB/s from 26 qubits and is **5.8–7.5× faster** than our 32-core OpenMP build (QFT 7.1–7.5×, random 5.8–6.1×, Grover 6.0–6.1×), close to the bandwidth ratio (190–250 GB/s on the CPU side). It reaches 32 qubits (64 GiB); copies to and from the device take 10–32 % of GPU time for these short circuits. An earlier run (job 33869) gave the same GPU times to within 0.1 % and 5.6–6.7× against older CPU code.
 
 ## 6. Bottleneck analysis
 
@@ -127,16 +127,16 @@ CUDA was our additional technology. The port was a 1:1 mapping of the pair-index
 | | OpenMP (32 cores) | MPI (2 nodes) | CUDA (1 GPU) |
 |---|---|---|---|
 | Effort | lowest: one pragma per loop, pinning, first touch | highest: distribution, exchanges, remapping (≈ 470 lines) | low for kernels, moderate for tooling |
-| Best measured | 6.1×, 105–116 GB/s per gate | 5.5× on 16 ranks (one node) | 1,400–1,460 GB/s, 6.7× over 32 cores |
+| Best measured | 6.1×, 105–116 GB/s per gate | 5.5× on 16 ranks (one node) | 1,400–1,460 GB/s, 7.5× over 32 cores |
 | Limit | one node's memory bandwidth | 20 Gb/s Ethernet: 59–87 % of time in exchanges across nodes | 96 GB: 32 qubits |
 
 ## 9. Conclusions
 
-Bandwidth decides everything. On a node the simulator runs at the memory speed it is given (40 GB/s per core), so OpenMP buys 6.1× on 32 cores and the GPU buys another 6.7× because its memory is faster. MPI reaches 5.1–5.5× on 16 ranks inside one node, but the network shows as soon as ranks span two nodes: the same 16 ranks run 1.4× slower on two nodes than on one, and across nodes 59–87 % of the time goes to exchanges, so a second node did not reliably help; the share of dense gates on global qubits, not the size, decides the cost. Qubit remapping reduces those exchanges and was faster in every A/B pair (up to 1.14×). Gate fusion halves random circuits at no cost in accuracy; we measured it on the CPU, and because it only rewrites the gate list, every backend gets it. What did not work: hardware-counter profiling (no access) and our first multi-node runs, which a faulty MPI transport on the cluster distorted until the administrator's fix. Next steps: overlap exchanges with computation (non-blocking `MPI_Isend/Irecv` per chunk), swap several global qubits per all-to-all, two-qubit fusion, and a run on a system with a real HPC interconnect, which is the scale-up plan below.
+Bandwidth decides everything. On a node the simulator runs at the memory speed it is given (40 GB/s per core), so OpenMP buys 6.1× on 32 cores and the GPU buys another 5.8–7.5× because its memory is faster. MPI reaches 5.1–5.5× on 16 ranks inside one node, but the network shows as soon as ranks span two nodes: the same 16 ranks run 1.4× slower on two nodes than on one, and across nodes 59–87 % of the time goes to exchanges, so a second node did not reliably help; the share of dense gates on global qubits, not the size, decides the cost. Qubit remapping reduces those exchanges and was faster in every A/B pair (up to 1.14×). Gate fusion halves random circuits at no cost in accuracy; we measured it on the CPU, and because it only rewrites the gate list, every backend gets it. What did not work: hardware-counter profiling (no access) and our first multi-node runs, which a faulty MPI transport on the cluster distorted until the administrator's fix. Next steps: overlap exchanges with computation (non-blocking `MPI_Isend/Irecv` per chunk), swap several global qubits per all-to-all, two-qubit fusion, and a run on a system with a real HPC interconnect, which is the scale-up plan below.
 
 ## 10. Reproducibility and known limitations
 
-All commands are in `REPRODUCE.md`; module versions, compiler flags, seeds, Slurm requests and exact command lines are in each `results/<experiment>/<jobid>/meta.txt`, and selected job logs in `results/logs/`. Limitations: shared nodes (repeat ranges up to 4× for MPI; 25 configurations exceed a 10 % range and are flagged in `runs_summary.csv`); one eighth of a node per user; the MPI QFT job was preempted before 32 ranks and that point is a separate rerun on the same commit; the CUDA run predates later CPU kernel changes (GPU code unchanged, CPU side may be slightly slow); scaling sweeps omit Grover and stop at 32 qubits to fit the shared queue; the November MPI runs used the UCX transport that the administrator later found faulty; we reran strong scaling, sensitivity, 1 vs 2 nodes and the remapping A/B in December with the fix, and only the single-node MPI weak scaling (jobs 36584, 36745) is still from November.
+All commands are in `REPRODUCE.md`; module versions, compiler flags, seeds, Slurm requests and exact command lines are in each `results/<experiment>/<jobid>/meta.txt`, and selected job logs in `results/logs/`. Limitations: shared nodes (repeat ranges up to 4× for MPI; 25 configurations exceed a 10 % range and are flagged in `runs_summary.csv`); one eighth of a node per user; scaling sweeps omit Grover and stop at 32 qubits to fit the shared queue; the November MPI runs used the UCX transport that the administrator later found faulty; we reran every MPI experiment (strong and weak scaling, sensitivity, 1 vs 2 nodes, hybrid, remapping A/B) and the CUDA comparison in December with the fix, all on commit `fabbd99`.
 
 ## Appendix A. Qubit remapping on the cluster and profiling attempts
 
@@ -182,6 +182,6 @@ A first attempt in November (job 36832) finished one QFT pair (257 s → 195 s) 
 | Subtotal | | | 460 |
 | × 1.5 for queue tests, failed runs and reruns of noisy points | | | **≈ 700** |
 
-**Request: 800 node-hours** (≈ 90,000 core-hours) over three months. Week 1: port, validate against Qiskit, measure STREAM and inter-node bandwidth, and replace the model numbers above with measured ones. Weeks 2–4: weak scaling to 64 nodes with a go/no-go at **≥ 50 % weak efficiency** at 64 nodes (on SciTech we saw 16 % inside one shared node, so this is the key risk). Weeks 5–8: 256-node runs and strong scaling. Weeks 9–12: sensitivity and reserve.
+**Request: 800 node-hours** (≈ 90,000 core-hours) over three months. Week 1: port, validate against Qiskit, measure STREAM and inter-node bandwidth, and replace the model numbers above with measured ones. Weeks 2–4: weak scaling to 64 nodes with a go/no-go at **≥ 50 % weak efficiency** at 64 nodes (on SciTech we measured 47 % for QFT and 28 % for random at 16 ranks inside one shared node, so this is the key risk). Weeks 5–8: 256-node runs and strong scaling. Weeks 9–12: sensitivity and reserve.
 
 **Software.** GCC 12+ or the system compiler, OpenMPI or the vendor MPI with UCX/InfiniBand, CMake ≥ 3.20, Python 3.11 with numpy/qiskit for validation; no licensed software. **Expected scaling challenges:** exchanges are blocking and one global qubit at a time (overlap and multi-qubit all-to-all swaps are the planned fixes); each extra qubit doubles the node count, so weak scaling is in powers of two only; network contention at 256 nodes is not captured by the model. **Support needed:** help choosing MPI/UCX transport settings, and access to Score-P/Scalasca or vendor tools with counter permissions on the compute nodes, which we lacked on SciTech.

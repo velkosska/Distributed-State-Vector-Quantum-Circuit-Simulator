@@ -1,0 +1,32 @@
+[harness 02:06:15] experiment=mpi_weak job=45590 out=results/mpi_weak/45590
+[harness 02:07:25] r0001 qft n=28 P=1 T=2 rep=1 total_s=67.9501618 wall=69.51s ok
+[harness 02:08:35] r0002 qft n=28 P=1 T=2 rep=2 total_s=68.4134928 wall=69.98s ok
+[harness 02:09:44] r0003 qft n=28 P=1 T=2 rep=3 total_s=67.4358939 wall=68.97s ok
+[harness 02:10:59] r0004 qft n=29 P=2 T=2 rep=1 total_s=72.8288789 wall=74.61s ok
+[harness 02:12:13] r0005 qft n=29 P=2 T=2 rep=2 total_s=73.0024622 wall=74.72s ok
+[harness 02:13:28] r0006 qft n=29 P=2 T=2 rep=3 total_s=73.1308633 wall=74.85s ok
+[harness 02:15:10] r0007 qft n=30 P=4 T=2 rep=1 total_s=99.7505432 wall=101.83s ok
+[harness 02:16:51] r0008 qft n=30 P=4 T=2 rep=2 total_s=98.5765439 wall=100.50s ok
+[harness 02:18:32] r0009 qft n=30 P=4 T=2 rep=3 total_s=98.8848116 wall=100.81s ok
+[harness 02:20:43] r0010 qft n=31 P=8 T=2 rep=1 total_s=128.842399 wall=131.25s ok
+[harness 02:22:53] r0011 qft n=31 P=8 T=2 rep=2 total_s=127.641091 wall=130.14s ok
+[harness 02:25:03] r0012 qft n=31 P=8 T=2 rep=3 total_s=127.162623 wall=129.44s ok
+[harness 02:28:13] r0013 qft n=32 P=16 T=2 rep=1 total_s=186.508913 wall=189.90s ok
+[harness 02:31:22] r0014 qft n=32 P=16 T=2 rep=2 total_s=185.729833 wall=189.18s ok
+[harness 02:34:32] r0015 qft n=32 P=16 T=2 rep=3 total_s=186.626443 wall=190.04s ok
+[harness 02:35:52] r0016 random n=28 P=1 T=2 rep=1 total_s=78.0268898 wall=79.56s ok
+[harness 02:37:11] r0017 random n=28 P=1 T=2 rep=2 total_s=77.7197192 wall=79.22s ok
+[harness 02:38:30] r0018 random n=28 P=1 T=2 rep=3 total_s=77.7826175 wall=79.36s ok
+[harness 02:39:58] r0019 random n=29 P=2 T=2 rep=1 total_s=86.1298551 wall=87.77s ok
+[harness 02:41:25] r0020 random n=29 P=2 T=2 rep=2 total_s=85.3265421 wall=87.07s ok
+[harness 02:42:53] r0021 random n=29 P=2 T=2 rep=3 total_s=85.7380111 wall=87.49s ok
+[harness 02:44:49] r0022 random n=30 P=4 T=2 rep=1 total_s=114.326805 wall=116.20s ok
+[harness 02:46:46] r0023 random n=30 P=4 T=2 rep=2 total_s=114.768193 wall=116.66s ok
+[harness 02:48:43] r0024 random n=30 P=4 T=2 rep=3 total_s=114.95236 wall=116.89s ok
+[harness 02:51:26] r0025 random n=31 P=8 T=2 rep=1 total_s=160.478921 wall=162.89s ok
+[harness 02:54:09] r0026 random n=31 P=8 T=2 rep=2 total_s=160.627022 wall=163.01s ok
+[harness 02:56:59] r0027 random n=31 P=8 T=2 rep=3 total_s=167.004751 wall=169.56s ok
+[harness 03:02:13] r0028 random n=32 P=16 T=2 rep=1 total_s=310.93786 wall=314.64s ok
+[harness 03:07:33] r0029 random n=32 P=16 T=2 rep=2 total_s=315.949797 wall=319.75s ok
+[harness 03:12:51] r0030 random n=32 P=16 T=2 rep=3 total_s=314.231205 wall=318.03s ok
+[harness 03:12:51] done: results/mpi_weak/45590 (30 runs, 0 failed)
