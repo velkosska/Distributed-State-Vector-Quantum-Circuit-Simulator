@@ -30,7 +30,7 @@ Every kernel is a loop over a pair index *k* with no dependencies between iterat
 |---|---|---|---|
 | Slurm (sbatch, srun, sacct, squeue) | Yes | Yes | every compute run; one harness writes `meta.txt` + `runs.csv` per job |
 | OpenMP | Yes | Yes | 6.1× on 32 threads at 28 q; flattens with memory bandwidth |
-| MPI (OpenMPI 4.1.5) | Yes | Yes | 5.1–5.5× on 16 ranks in one node; across 2 nodes 59–86 % of time in exchanges |
+| MPI (OpenMPI 4.1.5) | Yes | Yes | 5.1–5.5× on 16 ranks in one node; across 2 nodes 59–87 % of time in exchanges |
 | MPI + OpenMP hybrid | Yes | Yes | 32×2, 16×4 and 8×8 at 64 CPUs within 10–17 %; network-bound in all |
 | CUDA 12.8 (extra technology) | Yes | Separate backend | 5.6–6.7× over 32 CPU cores from 26 q; capped at 32 q by 96 GB |
 | Gate fusion (optimisation) | Yes | Yes (`--fusion 1q`) | 2.1–2.4× on random circuits, none on QFT |
@@ -128,11 +128,11 @@ CUDA was our additional technology. The port was a 1:1 mapping of the pair-index
 |---|---|---|---|
 | Effort | lowest: one pragma per loop, pinning, first touch | highest: distribution, exchanges, remapping (≈ 470 lines) | low for kernels, moderate for tooling |
 | Best measured | 6.1×, 105–116 GB/s per gate | 5.5× on 16 ranks (one node) | 1,400–1,460 GB/s, 6.7× over 32 cores |
-| Limit | one node's memory bandwidth | 20 Gb/s Ethernet: 59–86 % of time in exchanges across nodes | 96 GB: 32 qubits |
+| Limit | one node's memory bandwidth | 20 Gb/s Ethernet: 59–87 % of time in exchanges across nodes | 96 GB: 32 qubits |
 
 ## 9. Conclusions
 
-Bandwidth decides everything. On a node the simulator runs at the memory speed it is given (40 GB/s per core), so OpenMP buys 6.1× on 32 cores and the GPU buys another 6.7× because its memory is faster. MPI reaches 5.1–5.5× on 16 ranks inside one node, but the network shows as soon as ranks span two nodes: the same 16 ranks run 1.4× slower on two nodes than on one, and across nodes 59–86 % of the time goes to exchanges, so a second node did not reliably help; the share of dense gates on global qubits, not the size, decides the cost. Qubit remapping reduces those exchanges and was faster in every A/B pair (up to 1.14×). Gate fusion halves random circuits at no cost in accuracy; we measured it on the CPU, and because it only rewrites the gate list, every backend gets it. What did not work: hardware-counter profiling (no access) and our first multi-node runs, which a faulty MPI transport on the cluster distorted until the administrator's fix. Next steps: overlap exchanges with computation (non-blocking `MPI_Isend/Irecv` per chunk), swap several global qubits per all-to-all, two-qubit fusion, and a run on a system with a real HPC interconnect, which is the scale-up plan below.
+Bandwidth decides everything. On a node the simulator runs at the memory speed it is given (40 GB/s per core), so OpenMP buys 6.1× on 32 cores and the GPU buys another 6.7× because its memory is faster. MPI reaches 5.1–5.5× on 16 ranks inside one node, but the network shows as soon as ranks span two nodes: the same 16 ranks run 1.4× slower on two nodes than on one, and across nodes 59–87 % of the time goes to exchanges, so a second node did not reliably help; the share of dense gates on global qubits, not the size, decides the cost. Qubit remapping reduces those exchanges and was faster in every A/B pair (up to 1.14×). Gate fusion halves random circuits at no cost in accuracy; we measured it on the CPU, and because it only rewrites the gate list, every backend gets it. What did not work: hardware-counter profiling (no access) and our first multi-node runs, which a faulty MPI transport on the cluster distorted until the administrator's fix. Next steps: overlap exchanges with computation (non-blocking `MPI_Isend/Irecv` per chunk), swap several global qubits per all-to-all, two-qubit fusion, and a run on a system with a real HPC interconnect, which is the scale-up plan below.
 
 ## 10. Reproducibility and known limitations
 
