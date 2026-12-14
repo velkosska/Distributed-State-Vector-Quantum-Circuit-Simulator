@@ -31,7 +31,7 @@ Every kernel is a loop over a pair index *k* with no dependencies between iterat
 | Slurm (sbatch, srun, sacct, squeue) | Yes | Yes | every compute run; one harness writes `meta.txt` + `runs.csv` per job |
 | OpenMP | Yes | Yes | 6.1× on 32 threads at 28 q; flattens with memory bandwidth |
 | MPI (OpenMPI 4.1.5) | Yes | Yes | 5.1–5.5× on 16 ranks in one node; across 2 nodes 59–86 % of time in exchanges |
-| MPI + OpenMP hybrid | Yes | Yes | 2 threads per rank in all MPI runs |
+| MPI + OpenMP hybrid | Yes | Yes | 32×2, 16×4 and 8×8 at 64 CPUs within 10–17 %; network-bound in all |
 | CUDA 12.8 (extra technology) | Yes | Separate backend | 5.6–6.7× over 32 CPU cores from 26 q; capped at 32 q by 96 GB |
 | Gate fusion (optimisation) | Yes | Yes (`--fusion 1q`) | 2.1–2.4× on random circuits, none on QFT |
 | Qubit remapping (optimisation) | Yes | Yes (default on) | 20–34 % less data per rank; 1.04× (QFT) and 1.14× (random) faster in a cluster A/B run |
@@ -95,6 +95,16 @@ Every kernel is a loop over a pair index *k* with no dependencies between iterat
 | Random | 32 / 2 | 53 s | 29 | 59 % |
 
 With identical work and identical exchanges, moving half of the 16 ranks to a second node makes both circuits about **1.4× slower** and doubles the share of time spent exchanging (38 % → 75 %, 37 % → 79 %): an exchange that was a shared-memory copy now crosses 20 Gb/s Ethernet. In the full sweep (job 45384) exchanges take 5–9 % of the time at 2 ranks, 46–54 % at 16 and **80–86 % at 32 ranks on two nodes**; whether 32 ranks beat 16 depended on the day (as fast to 1.25× faster in job 45358, 1.3–1.6× slower in job 45384). The sensitivity fit points the same way (one exchanging gate costs about six local gates). On a node the limit is memory bandwidth; across nodes it is the network, and the circuit's share of dense gates on global qubits decides how much that matters.
+
+**Hybrid ranks × threads (jobs 45386–45388).** At a fixed 64 CPUs on two nodes we traded MPI ranks for OpenMP threads (30 qubits, median of 3, repeats within 1 % except one QFT run):
+
+| Ranks × threads | QFT | Random | Share of time in exchanges |
+|---|---:|---:|---:|
+| 32 × 2 | 76.8 s | **112.4 s** | 83–86 % |
+| 16 × 4 | **76.5 s** | 131.8 s | 83–87 % |
+| 8 × 8 | 84.5 s | 124.1 s | 82–84 % |
+
+All three layouts land within 10–17 % of each other, and in all of them 82–87 % of the time is exchanges. Fewer, fatter ranks mean fewer global qubits, but each exchange then moves a bigger slice over the same Ethernet, so the decomposition barely matters once the state spans two nodes: the network, not the split between MPI and OpenMP, sets the time.
 
 ## 7. Optimisation
 

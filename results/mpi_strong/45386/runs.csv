@@ -1,0 +1,7 @@
+run_id,experiment,job_id,backend,kind,qubits,nodes,ranks,threads,gpus,repeat,seed,depth,iterations,global_fraction,global_qubits,gates_in,gates_run,fusion,total_s,mean_gate_s,norm_err,status,tag,circuit,timing_csv
+r0001,mpi_strong,45386,mpi,qft,30,2,32,2,0,1,1,,,,,510,510,none,76.7880684,0.15056484,6.10622664e-14,ok,strong,data/mpi_strong/qft_30_seed_1.txt,raw/r0001_qft_30q_p32_t2_rep1.gates.csv
+r0002,mpi_strong,45386,mpi,qft,30,2,32,2,0,2,1,,,,,510,510,none,76.5508091,0.150099626,6.10622664e-14,ok,strong,data/mpi_strong/qft_30_seed_1.txt,raw/r0002_qft_30q_p32_t2_rep2.gates.csv
+r0003,mpi_strong,45386,mpi,qft,30,2,32,2,0,3,1,,,,,510,510,none,76.778513,0.150546104,6.10622664e-14,ok,strong,data/mpi_strong/qft_30_seed_1.txt,raw/r0003_qft_30q_p32_t2_rep3.gates.csv
+r0004,mpi_strong,45386,mpi,random,30,2,32,2,0,1,1,10,,,,376,376,none,112.396285,0.29892629,5.72875081e-14,ok,strong,data/mpi_strong/random_30_seed_1_depth_10.txt,raw/r0004_random_30q_p32_t2_rep1.gates.csv
+r0005,mpi_strong,45386,mpi,random,30,2,32,2,0,2,1,10,,,,376,376,none,112.547906,0.299329536,5.72875081e-14,ok,strong,data/mpi_strong/random_30_seed_1_depth_10.txt,raw/r0005_random_30q_p32_t2_rep2.gates.csv
+r0006,mpi_strong,45386,mpi,random,30,2,32,2,0,3,1,10,,,,376,376,none,112.094757,0.298124354,5.72875081e-14,ok,strong,data/mpi_strong/random_30_seed_1_depth_10.txt,raw/r0006_random_30q_p32_t2_rep3.gates.csv
